@@ -3,6 +3,7 @@ import type { BoardTaskDoc, ClipItem, InstagramReelItem, ReleaseItem } from '../
 export const YOUTUBE_CHANNEL_ID = 'UCNLrkJhiaNR24ikmOmntxCw';
 export const YOUTUBE_UPLOADS_PLAYLIST_ID = 'UUNLrkJhiaNR24ikmOmntxCw';
 export const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/channel/UCNLrkJhiaNR24ikmOmntxCw';
+export const YOUTUBE_HANDLE_URL = 'https://www.youtube.com/@MIRV48Music';
 
 export const SPOTIFY_ARTIST_ID = '2ORmu3PJ825VSiXknGy6Ma';
 export const SPOTIFY_ARTIST_URL = 'https://open.spotify.com/artist/2ORmu3PJ825VSiXknGy6Ma';
@@ -10,6 +11,81 @@ export const SPOTIFY_ARTIST_URL = 'https://open.spotify.com/artist/2ORmu3PJ825VS
 export const INSTAGRAM_HANDLE = '@mirv48';
 export const INSTAGRAM_PROFILE_URL = 'https://www.instagram.com/mirv48/';
 export const INSTAGRAM_REELS_STRIP_URL = '/assets/aistudio/image_aad99db9.png';
+export const FACEBOOK_ARTIST_URL = 'https://www.facebook.com/search/top/?q=MIRV48';
+
+export const LAKAMURA_INSTAGRAM_URL = 'https://www.instagram.com/lakamuraaa/';
+export const LAKAMURA_YOUTUBE_URL = 'https://www.youtube.com/@lakamuraaa';
+export const LAKAMURA_FACEBOOK_URL = 'https://www.facebook.com/search/top/?q=Lakamura';
+
+export interface ArtistSocialChannel {
+  platform: 'instagram' | 'youtube' | 'facebook';
+  label: string;
+  handle: string;
+  url: string;
+}
+
+export interface ArtistSocialProfile {
+  id: 'mirv48' | 'lakamura';
+  name: string;
+  shortName: string;
+  role: string;
+  channels: ArtistSocialChannel[];
+}
+
+export const ARTIST_SOCIAL_PROFILES: ArtistSocialProfile[] = [
+  {
+    id: 'mirv48',
+    name: 'MIRV48',
+    shortName: 'MIRV48',
+    role: 'Artiste principal · Oujda / Paris',
+    channels: [
+      {
+        platform: 'instagram',
+        label: 'Instagram',
+        handle: '@mirv48',
+        url: INSTAGRAM_PROFILE_URL,
+      },
+      {
+        platform: 'youtube',
+        label: 'YouTube',
+        handle: '@MIRV48Music',
+        url: YOUTUBE_CHANNEL_URL,
+      },
+      {
+        platform: 'facebook',
+        label: 'Facebook',
+        handle: 'MIRV48',
+        url: FACEBOOK_ARTIST_URL,
+      },
+    ],
+  },
+  {
+    id: 'lakamura',
+    name: 'Lakamura',
+    shortName: 'Lakamura',
+    role: 'Artiste collaboratrice · ABERDI & LOLE LOLE V2',
+    channels: [
+      {
+        platform: 'instagram',
+        label: 'Instagram',
+        handle: '@lakamuraaa',
+        url: LAKAMURA_INSTAGRAM_URL,
+      },
+      {
+        platform: 'youtube',
+        label: 'YouTube',
+        handle: '@lakamuraaa',
+        url: LAKAMURA_YOUTUBE_URL,
+      },
+      {
+        platform: 'facebook',
+        label: 'Facebook',
+        handle: 'Lakamura',
+        url: LAKAMURA_FACEBOOK_URL,
+      },
+    ],
+  },
+];
 
 export const STUDIO_MEDIA = {
   heroUrl: '/src/assets/images/hero_artist_studio_1798409976440.jpg',
@@ -18,30 +94,7 @@ export const STUDIO_MEDIA = {
   releaseThreeCoverUrl: '/src/assets/images/cover_release_three_1798409978125.jpg',
   clipStillUrl: '/src/assets/images/clip_session_still_1798409978120.jpg',
   artistPortraitUrl: '/src/assets/images/artist_editorial_portrait_1798409978616.jpg',
-  hayderTefilaOneUrl: '/src/assets/images/hayder_tefila_studio_one_1798579153030.jpg',
-  hayderTefilaTwoUrl: '/src/assets/images/hayder_tefila_studio_two_1798579153677.jpg',
 };
-
-export const HAYDER_TEFILA_PHOTOS = [
-  {
-    id: 'hayder-tefila-01',
-    indexLabel: '01',
-    credit: 'Hayder Tefila',
-    title: 'Vocal Booth · Crimson Rim Session',
-    caption: '35mm studio portrait · Analog vocal chain & dark room flash',
-    imageUrl: STUDIO_MEDIA.hayderTefilaOneUrl,
-    alt: 'Stylized Hayder Tefila studio portrait next to a vintage condenser microphone under crimson rim lighting',
-  },
-  {
-    id: 'hayder-tefila-02',
-    indexLabel: '02',
-    credit: 'Hayder Tefila',
-    title: 'Analog Console · Nocturnal Mix',
-    caption: '35mm studio frame · Modular synth rack & mixing desk',
-    imageUrl: STUDIO_MEDIA.hayderTefilaTwoUrl,
-    alt: 'Stylized Hayder Tefila studio photograph of an engineer at an analog mixing console with modular synths in crimson lighting',
-  },
-] as const;
 
 export const RELEASES: ReleaseItem[] = [
   {

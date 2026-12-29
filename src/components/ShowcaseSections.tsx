@@ -1,19 +1,18 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ArrowUpRight,
-  Camera,
   ExternalLink,
   Film,
-  Maximize2,
   Play,
-  X,
 } from 'lucide-react';
 import {
+  ARTIST_SOCIAL_PROFILES,
   ARTIST_STATS,
-  HAYDER_TEFILA_PHOTOS,
   INSTAGRAM_PROFILE_URL,
   INSTAGRAM_REELS,
   INSTAGRAM_REELS_STRIP_URL,
+  LAKAMURA_INSTAGRAM_URL,
+  LAKAMURA_YOUTUBE_URL,
   SPOTIFY_ARTIST_URL,
   STUDIO_MEDIA,
   YOUTUBE_CHANNEL_URL,
@@ -24,6 +23,11 @@ import {
   filterInstagramReels,
   validateEmailAlert,
 } from '../utils/boardLogic';
+import {
+  FacebookColorIcon,
+  InstagramColorIcon,
+  YouTubeColorIcon,
+} from './SocialBrandIcons';
 import { SpotifyReleasesSection } from './SpotifyReleasesSection';
 
 interface ShowcaseSectionsProps {
@@ -55,22 +59,6 @@ export function ShowcaseSections({
   const [alertError, setAlertError] = useState<string | null>(null);
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
   const [submittingAlert, setSubmittingAlert] = useState(false);
-  const [activeLightboxPhotoId, setActiveLightboxPhotoId] = useState<string | null>(null);
-  const [failedStudioPhotos, setFailedStudioPhotos] = useState<Record<string, boolean>>({});
-
-  useEffect(() => {
-    if (!activeLightboxPhotoId) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setActiveLightboxPhotoId(null);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeLightboxPhotoId]);
-
-  const lightboxPhoto =
-    HAYDER_TEFILA_PHOTOS.find((p) => p.id === activeLightboxPhotoId) ?? null;
 
   const filteredReels = useMemo(
     () => filterInstagramReels(INSTAGRAM_REELS, reelFilter),
@@ -366,123 +354,71 @@ export function ShowcaseSections({
             </div>
           </div>
 
-          {/* Hayder Tefila Stylized Studio Diptych */}
+          {/* Official Social Pages: MIRV48 & Lakamura (Instagram, YouTube, Facebook) */}
           <div className="mt-14 pt-10 border-t border-white/10">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
               <div>
                 <p className="text-xs text-[#FF4B52] font-medium tracking-wide mb-1 drop-shadow-[0_1px_8px_rgba(10,10,11,0.95)]">
-                  Série Studio · Hayder Tefila
+                  Réseaux officiels · MIRV48 &amp; Lakamura
                 </p>
                 <h3 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight text-[#F4F1EA] drop-shadow-[0_2px_12px_rgba(10,10,11,0.9)]">
-                  Hayder Tefila Studio Series
+                  Instagram, YouTube &amp; Facebook
                 </h3>
               </div>
               <p className="text-xs text-[#C8C3B8] font-mono-tabular drop-shadow-[0_1px_8px_rgba(10,10,11,0.95)]">
-                02 stylized frames · 35mm dark-room color grade
+                Accès direct aux chaînes de l&apos;artiste et de Lakamura
               </p>
             </div>
 
             <div
-              data-testid="hayder-tefila-gallery"
+              data-testid="social-channels-section"
               className="grid grid-cols-1 md:grid-cols-2 gap-6"
             >
-              {HAYDER_TEFILA_PHOTOS.map((photo) => {
-                const isBroken = Boolean(failedStudioPhotos[photo.id]);
-                return (
-                  <button
-                    key={photo.id}
-                    type="button"
-                    onClick={() => setActiveLightboxPhotoId(photo.id)}
-                    aria-label={`Open ${photo.credit}: ${photo.title}`}
-                    className="group relative text-left rounded-lg overflow-hidden border border-white/10 hover:border-[#DC141C]/70 bg-[#131316]/90 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC141C]"
-                  >
-                    <div className="aspect-[4/3] w-full overflow-hidden bg-[#0E0E11] relative">
-                      {isBroken ? (
-                        <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#19191F] to-[#0B0B0D] text-[#C8C3B8] p-6">
-                          <Camera className="w-6 h-6 text-[#DC141C]" aria-hidden="true" />
-                          <span className="text-xs font-medium">{photo.title}</span>
-                        </div>
-                      ) : (
-                        <img
-                          src={photo.imageUrl}
-                          alt={photo.alt}
-                          referrerPolicy="no-referrer"
-                          onError={() =>
-                            setFailedStudioPhotos((prev) => ({ ...prev, [photo.id]: true }))
-                          }
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                        />
-                      )}
-                      <div
-                        className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent"
-                        aria-hidden="true"
-                      />
-                      <span
-                        className="absolute top-3 right-3 inline-flex items-center justify-center w-8 h-8 rounded-md border border-white/15 bg-black/60 text-[#F4F1EA] opacity-85 group-hover:opacity-100 group-hover:border-[#DC141C] transition-colors"
-                        aria-hidden="true"
+              {ARTIST_SOCIAL_PROFILES.map((profile) => (
+                <div
+                  key={profile.id}
+                  className="rounded-lg border border-white/10 bg-[#131316]/92 backdrop-blur-[1px] p-6 space-y-4"
+                >
+                  <div>
+                    <p className="text-xs font-mono-tabular text-[#FF4B52] mb-1">
+                      {profile.role}
+                    </p>
+                    <h4 className="font-display text-2xl font-bold uppercase tracking-tight text-[#F4F1EA]">
+                      {profile.name}
+                    </h4>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {profile.channels.map((channel) => (
+                      <a
+                        key={`${profile.id}-card-${channel.platform}`}
+                        href={channel.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-md border border-white/10 bg-[#0A0A0C]/90 hover:border-white/30 transition-colors"
                       >
-                        <Maximize2 className="w-3.5 h-3.5" />
-                      </span>
-                      <div className="absolute bottom-4 left-4 right-4">
-                        <p className="text-[11px] font-mono-tabular text-[#DC141C] mb-0.5">
-                          {photo.indexLabel} · {photo.credit}
-                        </p>
-                        <p className="font-display text-lg sm:text-xl font-bold uppercase tracking-tight text-[#F4F1EA]">
-                          {photo.title}
-                        </p>
-                        <p className="text-xs text-[#C8C3B8] mt-0.5">{photo.caption}</p>
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
+                        <span className="inline-flex items-center gap-2 min-w-0">
+                          {channel.platform === 'instagram' ? (
+                            <InstagramColorIcon className="w-4 h-4 shrink-0" />
+                          ) : channel.platform === 'youtube' ? (
+                            <YouTubeColorIcon className="w-4 h-4 shrink-0" />
+                          ) : (
+                            <FacebookColorIcon className="w-4 h-4 shrink-0" />
+                          )}
+                          <span className="text-xs font-medium text-[#F4F1EA] truncate">
+                            {channel.label}
+                          </span>
+                        </span>
+                        <ArrowUpRight className="w-3.5 h-3.5 text-[#A19E95] shrink-0" aria-hidden="true" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
       </section>
-
-      {lightboxPhoto && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${lightboxPhoto.credit} — ${lightboxPhoto.title}`}
-          onClick={() => setActiveLightboxPhotoId(null)}
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative max-w-4xl w-full rounded-lg overflow-hidden border border-white/15 bg-[#111114]"
-          >
-            <div className="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-white/10">
-              <div>
-                <p className="text-[11px] font-mono-tabular text-[#DC141C]">
-                  {lightboxPhoto.indexLabel} · {lightboxPhoto.credit}
-                </p>
-                <p className="text-sm font-semibold text-[#F4F1EA]">{lightboxPhoto.title}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveLightboxPhotoId(null)}
-                aria-label="Close studio photo preview"
-                className="inline-flex items-center justify-center w-9 h-9 rounded-md border border-white/15 hover:border-[#DC141C] text-[#F4F1EA] cursor-pointer"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
-            <div className="aspect-[4/3] w-full bg-[#0A0A0B]">
-              <img
-                src={lightboxPhoto.imageUrl}
-                alt={lightboxPhoto.alt}
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <p className="px-5 py-3 text-xs text-[#C8C3B8] border-t border-white/10">
-              {lightboxPhoto.caption}
-            </p>
-          </div>
-        </div>
-      )}
 
       {/* Section 5: Dates & Release Alerts */}
       <section
@@ -598,6 +534,22 @@ export function ShowcaseSections({
               className="hover:text-[#F4F1EA] transition-colors"
             >
               Instagram
+            </a>
+            <a
+              href={LAKAMURA_INSTAGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#F4F1EA] transition-colors"
+            >
+              Lakamura IG
+            </a>
+            <a
+              href={LAKAMURA_YOUTUBE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#F4F1EA] transition-colors"
+            >
+              Lakamura YT
             </a>
           </div>
           <p className="font-mono-tabular">© 2026 M48 Studio</p>

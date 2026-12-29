@@ -1,0 +1,312 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function boardDoc(boardId) {
+      return get(/databases/$(database)/documents/boards/$(boardId));
+    }
+
+    function boardExists(boardId) {
+      return exists(/databases/$(database)/documents/boards/$(boardId));
+    }
+
+    function boardExistsAfter(boardId) {
+      return existsAfter(/databases/$(database)/documents/boards/$(boardId));
+    }
+
+    function boardDocAfter(boardId) {
+      return getAfter(/databases/$(database)/documents/boards/$(boardId));
+    }
+
+    function isBoardOwner(boardId) {
+      return boardExists(boardId) && boardDoc(boardId).data.ownerId == request.auth.uid;
+    }
+
+    function isBoardMember(boardId) {
+      return exists(/databases/$(database)/documents/boards/$(boardId)/members/$(request.auth.uid));
+    }
+
+    function isBoardShared(boardId) {
+      return boardExists(boardId) && boardDoc(boardId).data.shareEnabled == true;
+    }
+
+    // 3. Entity Validation Blueprints (synchronized with firebase-blueprint.json)
+    function isValidBoard(data) {
+      return data.keys().hasAll(['title', 'subtitle', 'ownerId', 'ownerName', 'columnOrder', 'shareEnabled', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'subtitle', 'ownerId', 'ownerName', 'columnOrder', 'shareEnabled', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.subtitle is string && data.subtitle.size() <= 160
+        && isValidId(data.ownerId)
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80
+        && data.columnOrder is list
+        && data.columnOrder.size() == 3
+        && data.columnOrder.hasAll(['todo', 'in_progress', 'done'])
+        && data.columnOrder.hasOnly(['todo', 'in_progress', 'done'])
+        && data.shareEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBoardMember(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'photoURL', 'role', 'joinedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'role', 'joinedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && data.role in ['owner', 'collaborator']
+        && data.joinedAt is timestamp;
+    }
+
+    function isValidBoardTask(data) {
+      return data.keys().hasAll(['title', 'description', 'status', 'priority', 'category', 'assigneeName', 'assigneeUid', 'order', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'description', 'status', 'priority', 'category', 'assigneeName', 'assigneeUid', 'order', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.description is string && data.description.size() <= 600
+        && data.status in ['todo', 'in_progress', 'done']
+        && data.priority in ['low', 'medium', 'high']
+        && data.category in ['Audio', 'Visuals', 'Press', 'Live', 'General']
+        && data.assigneeName is string && data.assigneeName.size() <= 80
+        && data.assigneeUid is string && data.assigneeUid.size() <= 128
+        && data.order is number && data.order >= 0 && data.order <= 1000000
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJoinedBoard(data) {
+      return data.keys().hasAll(['boardId', 'title', 'role', 'joinedAt', 'lastOpenedAt'])
+        && data.keys().hasOnly(['boardId', 'title', 'role', 'joinedAt', 'lastOpenedAt'])
+        && isValidId(data.boardId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.role in ['owner', 'collaborator']
+        && data.joinedAt is timestamp
+        && data.lastOpenedAt is timestamp;
+    }
+
+    function isValidReleaseAlert(data) {
+      return data.keys().hasAll(['email', 'consentAccepted', 'createdAt'])
+        && data.keys().hasOnly(['email', 'consentAccepted', 'createdAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.consentAccepted == true
+        && data.createdAt is timestamp;
+    }
+
+    // 4. Collaborative Boards
+    match /boards/{boardId} {
+      allow get: if isSignedIn() && isValidId(boardId) && (
+        existing().ownerId == request.auth.uid ||
+        existing().shareEnabled == true ||
+        isBoardMember(boardId)
+      );
+
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(boardId)
+        && isValidBoard(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(boardId)
+        && isValidBoard(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'columnOrder', 'shareEnabled', 'updatedAt'])) ||
+          (isBoardMember(boardId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['columnOrder', 'updatedAt']))
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(boardId)
+        && existing().ownerId == request.auth.uid;
+
+      // Board Members (Master Gate + No PII)
+      match /members/{memberId} {
+        allow get: if isSignedIn() && isValidId(boardId) && isValidId(memberId) && (
+          isBoardOwner(boardId) || isBoardMember(boardId)
+        );
+
+        allow list: if isSignedIn() && (
+          isBoardOwner(boardId) || isBoardMember(boardId)
+        );
+
+        allow create: if isVerifiedUser()
+          && isValidId(boardId)
+          && isValidId(memberId)
+          && memberId == request.auth.uid
+          && isValidBoardMember(incoming())
+          && incoming().uid == request.auth.uid
+          && incoming().joinedAt == request.time
+          && (
+            (boardExistsAfter(boardId) && boardDocAfter(boardId).data.ownerId == request.auth.uid && incoming().role == 'owner') ||
+            (isBoardShared(boardId) && incoming().role == 'collaborator')
+          );
+
+        allow update: if isVerifiedUser()
+          && isValidId(boardId)
+          && isValidId(memberId)
+          && memberId == request.auth.uid
+          && isValidBoardMember(incoming())
+          && incoming().uid == existing().uid
+          && incoming().role == existing().role
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL']);
+
+        allow delete: if isVerifiedUser()
+          && isValidId(boardId)
+          && isValidId(memberId)
+          && (memberId == request.auth.uid || isBoardOwner(boardId));
+      }
+
+      // Board Tasks (Master Gate)
+      match /tasks/{taskId} {
+        allow get: if isSignedIn() && isValidId(boardId) && isValidId(taskId) && (
+          isBoardOwner(boardId) || isBoardMember(boardId)
+        );
+
+        allow list: if isSignedIn() && (
+          isBoardOwner(boardId) || isBoardMember(boardId)
+        );
+
+        allow create: if isVerifiedUser()
+          && isValidId(boardId)
+          && isValidId(taskId)
+          && (isBoardOwner(boardId) || isBoardMember(boardId))
+          && isValidBoardTask(incoming())
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerifiedUser()
+          && isValidId(boardId)
+          && isValidId(taskId)
+          && (isBoardOwner(boardId) || isBoardMember(boardId))
+          && isValidBoardTask(incoming())
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'order', 'assigneeName', 'assigneeUid', 'updatedAt']) ||
+            ((isBoardOwner(boardId) || existing().createdBy == request.auth.uid)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'status', 'priority', 'category', 'assigneeName', 'assigneeUid', 'order', 'updatedAt']))
+          );
+
+        allow delete: if isVerifiedUser()
+          && isValidId(boardId)
+          && isValidId(taskId)
+          && (isBoardOwner(boardId) || existing().createdBy == request.auth.uid);
+      }
+    }
+
+    // 5. Private User Profiles & Joined Board References (PII Isolated)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
+
+      allow delete: if false;
+
+      match /joinedBoards/{boardId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(boardId);
+        allow list: if isOwner(userId);
+
+        allow create: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(boardId)
+          && isValidJoinedBoard(incoming())
+          && incoming().boardId == boardId
+          && incoming().joinedAt == request.time
+          && incoming().lastOpenedAt == request.time;
+
+        allow update: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(boardId)
+          && isValidJoinedBoard(incoming())
+          && incoming().boardId == existing().boardId
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().lastOpenedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'role', 'lastOpenedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(boardId);
+      }
+
+      match /alerts/{alertId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(alertId);
+        allow list: if isOwner(userId);
+
+        allow create: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(alertId)
+          && isValidReleaseAlert(incoming())
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(alertId);
+      }
+    }
+  }
+}

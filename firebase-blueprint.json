@@ -1,0 +1,275 @@
+{
+  "entities": {
+    "Board": {
+      "title": "Board",
+      "description": "Collaborative 3-column project board with shareable access and customizable column order.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Board display title"
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160,
+          "description": "Optional release or project summary"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the board creator"
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the board owner"
+        },
+        "columnOrder": {
+          "type": "array",
+          "description": "Ordered list of the three column IDs (todo, in_progress, done)"
+        },
+        "shareEnabled": {
+          "type": "boolean",
+          "description": "Whether teammates with the share link can join and update status"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp"
+        }
+      },
+      "required": ["title", "subtitle", "ownerId", "ownerName", "columnOrder", "shareEnabled", "createdAt", "updatedAt"]
+    },
+    "BoardMember": {
+      "title": "BoardMember",
+      "description": "Member entry on a shared board without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Member Firebase Auth UID"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Public display name"
+        },
+        "photoURL": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Optional avatar URL"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "collaborator"],
+          "description": "Member role within the board"
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server join timestamp"
+        }
+      },
+      "required": ["uid", "displayName", "photoURL", "role", "joinedAt"]
+    },
+    "BoardTask": {
+      "title": "BoardTask",
+      "description": "A project task card belonging to one of the three board columns.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Task headline"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600,
+          "description": "Task notes or deliverables"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["todo", "in_progress", "done"],
+          "description": "Column status"
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["low", "medium", "high"],
+          "description": "Task priority level"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Audio", "Visuals", "Press", "Live", "General"],
+          "description": "Task discipline category"
+        },
+        "assigneeName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Assigned teammate display name"
+        },
+        "assigneeUid": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "description": "Assigned teammate UID if applicable"
+        },
+        "order": {
+          "type": "number",
+          "description": "Sort order inside its column"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the creator"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp"
+        }
+      },
+      "required": ["title", "description", "status", "priority", "category", "assigneeName", "assigneeUid", "order", "createdBy", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile storing PII isolated to the owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "photoURL", "createdAt", "updatedAt"]
+    },
+    "UserJoinedBoard": {
+      "title": "UserJoinedBoard",
+      "description": "Reference to a board owned or joined by a user for quick board switching.",
+      "type": "object",
+      "properties": {
+        "boardId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "collaborator"]
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastOpenedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["boardId", "title", "role", "joinedAt", "lastOpenedAt"]
+    },
+    "ReleaseAlert": {
+      "title": "ReleaseAlert",
+      "description": "User subscription for upcoming show dates and drop alerts.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "consentAccepted": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "consentAccepted", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/boards/{boardId}": {
+      "schema": { "$ref": "#/entities/Board" },
+      "description": "Collaborative project boards"
+    },
+    "/boards/{boardId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/BoardMember" },
+      "description": "Public collaborator membership records (no PII)"
+    },
+    "/boards/{boardId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/BoardTask" },
+      "description": "Tasks inside a collaborative board"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile with PII"
+    },
+    "/users/{userId}/joinedBoards/{boardId}": {
+      "schema": { "$ref": "#/entities/UserJoinedBoard" },
+      "description": "Owner-only list of boards the user joined or owns"
+    },
+    "/users/{userId}/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/ReleaseAlert" },
+      "description": "Owner-only release & live date alert subscriptions"
+    }
+  }
+}

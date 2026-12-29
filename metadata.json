@@ -1,0 +1,6 @@
+{
+  "name": "M48 Studio — Artist Showcase & Collaborative Release Board",
+  "description": "Modern dark editorial music showcase inspired by MIRV48 with a real-time 3-column draggable project board, quick filters, and shareable team links.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

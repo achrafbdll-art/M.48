@@ -7,6 +7,7 @@ import {
   buildSpotifyEmbedUrl,
   buildYouTubeEmbedUrl,
   computeNextTaskOrder,
+  computeSupportSummary,
   filterInstagramReels,
   filterReleasesByYear,
   filterTasks,
@@ -18,8 +19,10 @@ import {
   reorderColumns,
   validateBoardInput,
   validateEmailAlert,
+  validateSupportSubmission,
   validateTaskInput,
 } from './boardLogic';
+import { createSparkleBurst } from './gemEffects';
 import type { BoardTaskDoc } from '../types/board';
 
 const sampleTasks: BoardTaskDoc[] = [
@@ -237,4 +240,68 @@ test('filterReleasesByYear filters official releases by era accurately', () => {
     filterReleasesByYear(sampleReleases, 'earlier').map((r) => r.id),
     ['freezn']
   );
+});
+
+test('validateSupportSubmission enforces 1..100 integer USD bounds and defaults empty alias', () => {
+  assert.equal(
+    validateSupportSubmission({ amountUsd: 0, supporterName: 'Fan', message: '' }).ok,
+    false
+  );
+  assert.equal(
+    validateSupportSubmission({ amountUsd: 101, supporterName: 'Fan', message: '' }).ok,
+    false
+  );
+  assert.equal(
+    validateSupportSubmission({ amountUsd: 10.5, supporterName: 'Fan', message: '' }).ok,
+    false
+  );
+
+  const okRes = validateSupportSubmission({
+    amountUsd: 100,
+    supporterName: '   ',
+    message: '  Big drop!  ',
+  });
+  assert.equal(okRes.ok, true);
+  assert.equal(okRes.value?.amountUsd, 100);
+  assert.equal(okRes.value?.supporterName, 'Visiteur M48');
+  assert.equal(okRes.value?.message, 'Big drop!');
+});
+
+test('computeSupportSummary aggregates gems, USD, and supporter counts accurately', () => {
+  const summary = computeSupportSummary({
+    'section-clips': {
+      targetId: 'section-clips',
+      targetType: 'section',
+      title: 'Clips',
+      gemsCount: 105,
+      usdTotal: 100,
+      supportersCount: 6,
+    },
+    'clip-wa3ra': {
+      targetId: 'clip-wa3ra',
+      targetType: 'clip',
+      title: 'WA3RA',
+      gemsCount: 12,
+      usdTotal: 10,
+      supportersCount: 3,
+    },
+  });
+  assert.deepEqual(summary, {
+    totalGems: 117,
+    totalUsd: 110,
+    totalSupporters: 9,
+  });
+});
+
+test('createSparkleBurst builds upward floating particles for gem and tip intensities', () => {
+  const gemBurst = createSparkleBurst({ x: 320, y: 480 }, 'gem', 42);
+  assert.equal(gemBurst.x, 320);
+  assert.equal(gemBurst.y, 480);
+  assert.equal(gemBurst.particles.length, 10);
+  assert.ok(gemBurst.particles.every((p) => p.dy < 0 && p.durationMs >= 600));
+
+  const tipBurst = createSparkleBurst({ x: 640, y: 500 }, 'tip', 42);
+  assert.equal(tipBurst.particles.length, 16);
+  assert.ok(tipBurst.particles.some((p) => p.shape === 'diamond'));
+  assert.ok(tipBurst.particles.some((p) => p.shape === 'spark'));
 });

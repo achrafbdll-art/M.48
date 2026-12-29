@@ -3,6 +3,7 @@ import {
   ArrowUpRight,
   ExternalLink,
   Film,
+  Gem,
   Play,
 } from 'lucide-react';
 import {
@@ -17,12 +18,20 @@ import {
   STUDIO_MEDIA,
   YOUTUBE_CHANNEL_URL,
 } from '../data/showcaseData';
-import type { ReelFilter } from '../types/board';
+import type {
+  EngagementTargetDoc,
+  ReelFilter,
+  SupportEntryDoc,
+  SupportTargetRef,
+} from '../types/board';
 import {
   buildInstagramEmbedUrl,
+  computeSupportSummary,
   filterInstagramReels,
   validateEmailAlert,
 } from '../utils/boardLogic';
+import type { SparkleOrigin } from '../utils/gemEffects';
+import { EngagementBar } from './EngagementBar';
 import {
   FacebookColorIcon,
   InstagramColorIcon,
@@ -37,8 +46,11 @@ interface ShowcaseSectionsProps {
   currentTimeSec: number;
   durationSec: number;
   isSignedIn: boolean;
+  engagementMap: Record<string, EngagementTargetDoc>;
+  supportFeed: SupportEntryDoc[];
   onToggleTrack: (trackId: string, bpm: number) => void;
   onSaveAlert: (email: string) => Promise<void>;
+  onQuickGem: (target: SupportTargetRef, origin: SparkleOrigin) => Promise<void> | void;
 }
 
 export function ShowcaseSections({
@@ -48,8 +60,11 @@ export function ShowcaseSections({
   currentTimeSec,
   durationSec,
   isSignedIn,
+  engagementMap,
+  supportFeed,
   onToggleTrack,
   onSaveAlert,
+  onQuickGem,
 }: ShowcaseSectionsProps) {
   const [reelFilter, setReelFilter] = useState<ReelFilter>('all');
   const [selectedReelId, setSelectedReelId] = useState<string>(INSTAGRAM_REELS[0].id);
@@ -95,6 +110,11 @@ export function ShowcaseSections({
     }
   };
 
+  const supportSummary = useMemo(
+    () => computeSupportSummary(engagementMap),
+    [engagementMap]
+  );
+
   return (
     <>
       <SpotifyReleasesSection
@@ -103,7 +123,9 @@ export function ShowcaseSections({
         playbackProgress={playbackProgress}
         currentTimeSec={currentTimeSec}
         durationSec={durationSec}
+        engagementMap={engagementMap}
         onToggleTrack={onToggleTrack}
+        onQuickGem={onQuickGem}
       />
 
       {/* Section 3: Official Instagram Reels & Dynamic Films Feed */}
@@ -127,6 +149,16 @@ export function ShowcaseSections({
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
+              <EngagementBar
+                target={{
+                  targetId: 'section-reels',
+                  targetType: 'section',
+                  title: 'Instagram Reels & Dynamic Films',
+                }}
+                stats={engagementMap['section-reels']}
+                onQuickGem={onQuickGem}
+              />
+
               <div
                 role="group"
                 aria-label="Filter Instagram reels"
@@ -265,31 +297,44 @@ export function ShowcaseSections({
                         <p className="text-xs text-[#A19E95] mt-1">{reel.trackRef}</p>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedReelId(reel.id)}
-                          aria-label={`Play reel by @${reel.by}: ${reel.caption}`}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                            isSelected
-                              ? 'bg-[#DC141C] text-white'
-                              : 'border border-white/15 bg-[#0A0A0B] text-[#F4F1EA] hover:border-white/30'
-                          }`}
-                        >
-                          <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>{isSelected ? 'Playing in Embed' : 'Load Reel'}</span>
-                        </button>
+                      <div className="space-y-2.5 pt-2 border-t border-white/10">
+                        <div className="flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedReelId(reel.id)}
+                            aria-label={`Play reel by @${reel.by}: ${reel.caption}`}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                              isSelected
+                                ? 'bg-[#DC141C] text-white'
+                                : 'border border-white/15 bg-[#0A0A0B] text-[#F4F1EA] hover:border-white/30'
+                            }`}
+                          >
+                            <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>{isSelected ? 'Playing in Embed' : 'Load Reel'}</span>
+                          </button>
 
-                        <a
-                          href={reel.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`Open reel by @${reel.by} on Instagram`}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-[#C8C3B8] hover:text-[#F4F1EA] transition-colors whitespace-nowrap shrink-0"
-                        >
-                          <span>Watch</span>
-                          <ExternalLink className="w-3 h-3 text-[#DC141C]" aria-hidden="true" />
-                        </a>
+                          <a
+                            href={reel.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Open reel by @${reel.by} on Instagram`}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-[#C8C3B8] hover:text-[#F4F1EA] transition-colors whitespace-nowrap shrink-0"
+                          >
+                            <span>Watch</span>
+                            <ExternalLink className="w-3 h-3 text-[#DC141C]" aria-hidden="true" />
+                          </a>
+                        </div>
+
+                        <EngagementBar
+                          compact
+                          target={{
+                            targetId: `reel-${reel.id}`,
+                            targetType: 'reel',
+                            title: `@${reel.by} · ${reel.caption}`,
+                          }}
+                          stats={engagementMap[`reel-${reel.id}`]}
+                          onQuickGem={onQuickGem}
+                        />
                       </div>
                     </article>
                   );
@@ -351,6 +396,21 @@ export function ShowcaseSections({
                   </div>
                 ))}
               </dl>
+
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+                <span className="text-xs text-[#C8C3B8]">
+                  Soutenir l&apos;unité de production M48 Studio
+                </span>
+                <EngagementBar
+                  target={{
+                    targetId: 'section-studio',
+                    targetType: 'section',
+                    title: 'The Artist & Production Unit',
+                  }}
+                  stats={engagementMap['section-studio']}
+                  onQuickGem={onQuickGem}
+                />
+              </div>
             </div>
           </div>
 
@@ -417,6 +477,64 @@ export function ShowcaseSections({
               ))}
             </div>
           </div>
+
+          {/* Live Community Gems Ledger */}
+          <div
+            data-testid="community-support-ledger"
+            className="mt-14 pt-10 border-t border-white/10"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+              <div>
+                <p className="text-xs text-[#FF4B52] font-medium tracking-wide mb-1">
+                  Soutien communautaire en direct
+                </p>
+                <h3 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight text-[#F4F1EA]">
+                  Gemmes en direct
+                </h3>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-5 font-mono-tabular text-xs">
+                <span className="inline-flex items-center gap-1.5 text-[#F4F1EA]">
+                  <Gem className="w-4 h-4 text-[#FF4B52]" aria-hidden="true" />
+                  <strong data-testid="summary-total-gems">{supportSummary.totalGems}</strong>
+                  <span className="text-[#A19E95]">Gemmes</span>
+                </span>
+              </div>
+            </div>
+
+            {supportFeed.length === 0 ? (
+              <div className="rounded-lg border border-white/10 bg-[#131316]/85 p-6 text-xs text-[#A19E95]">
+                Aucune gemme enregistrée pour le moment. Envoyez la première gemme sur n&apos;importe quelle rubrique, vidéo ou morceau.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {supportFeed.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="rounded-lg border border-white/10 bg-[#131316]/90 p-4 flex flex-col justify-between gap-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[#F4F1EA] truncate">
+                        {entry.supporterName}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-xs font-mono-tabular font-semibold shrink-0 text-[#FF4B52]">
+                        <Gem className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>
+                          +{entry.gemDelta} {entry.gemDelta > 1 ? 'Gemmes' : 'Gemme'}
+                        </span>
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#A19E95] truncate">{entry.targetTitle}</p>
+                    {entry.message && (
+                      <p className="text-xs text-[#E5E0D5] italic line-clamp-2">
+                        &ldquo;{entry.message}&rdquo;
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
@@ -436,10 +554,22 @@ export function ShowcaseSections({
           >
             Next Live Dates <span className="text-[#DC141C]">Soon</span>
           </h2>
-          <p className="text-sm text-[#A19E95] mb-8 max-w-lg mx-auto">
+          <p className="text-sm text-[#A19E95] mb-6 max-w-lg mx-auto">
             Get first access to upcoming live shows, private listening sessions, and new studio
             drops.
           </p>
+
+          <div className="flex justify-center mb-8">
+            <EngagementBar
+              target={{
+                targetId: 'section-dates',
+                targetType: 'section',
+                title: 'Next Live Dates & Alerts',
+              }}
+              stats={engagementMap['section-dates']}
+              onQuickGem={onQuickGem}
+            />
+          </div>
 
           <form onSubmit={handleAlertSubmit} className="max-w-md mx-auto space-y-4 text-left">
             <div className="flex flex-col sm:flex-row gap-2.5">

@@ -5,8 +5,14 @@ import {
   SPOTIFY_ARTIST_ID,
   SPOTIFY_ARTIST_URL,
 } from '../data/showcaseData';
-import type { ReleaseItem } from '../types/board';
+import type {
+  EngagementTargetDoc,
+  ReleaseItem,
+  SupportTargetRef,
+} from '../types/board';
 import { buildSpotifyEmbedUrl, filterReleasesByYear } from '../utils/boardLogic';
+import type { SparkleOrigin } from '../utils/gemEffects';
+import { EngagementBar } from './EngagementBar';
 
 type YearFilter = 'all' | '2026' | '2025' | '2024' | 'earlier';
 
@@ -16,7 +22,9 @@ interface SpotifyReleasesSectionProps {
   playbackProgress: number;
   currentTimeSec: number;
   durationSec: number;
+  engagementMap: Record<string, EngagementTargetDoc>;
   onToggleTrack: (trackId: string, bpm: number) => void;
+  onQuickGem: (target: SupportTargetRef, origin: SparkleOrigin) => Promise<void> | void;
 }
 
 function formatSeconds(totalSeconds: number): string {
@@ -79,7 +87,9 @@ export function SpotifyReleasesSection({
   playbackProgress,
   currentTimeSec,
   durationSec,
+  engagementMap,
   onToggleTrack,
+  onQuickGem,
 }: SpotifyReleasesSectionProps) {
   const [selectedTrackId, setSelectedTrackId] = useState<string>(RELEASES[0].id);
   const [yearFilter, setYearFilter] = useState<YearFilter>('all');
@@ -146,6 +156,16 @@ export function SpotifyReleasesSection({
           </div>
 
           <div className="flex flex-wrap items-center gap-4">
+            <EngagementBar
+              target={{
+                targetId: 'section-releases',
+                targetType: 'section',
+                title: 'Releases & Full Catalog',
+              }}
+              stats={engagementMap['section-releases']}
+              onQuickGem={onQuickGem}
+            />
+
             <div
               role="group"
               aria-label="Filter releases by year"
@@ -318,6 +338,20 @@ export function SpotifyReleasesSection({
                     </>
                   )}
                 </button>
+
+                <div className="pt-2 flex items-center justify-between gap-2 border-t border-white/10">
+                  <span className="text-[11px] text-[#A19E95]">Soutenir ce titre</span>
+                  <EngagementBar
+                    compact
+                    target={{
+                      targetId: `release-${currentTrack.id}`,
+                      targetType: 'release',
+                      title: currentTrack.title,
+                    }}
+                    stats={engagementMap[`release-${currentTrack.id}`]}
+                    onQuickGem={onQuickGem}
+                  />
+                </div>
               </div>
             </div>
 

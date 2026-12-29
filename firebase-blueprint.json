@@ -244,6 +244,106 @@
         }
       },
       "required": ["email", "consentAccepted", "createdAt"]
+    },
+    "EngagementTarget": {
+      "title": "EngagementTarget",
+      "description": "Aggregated fan gems and USD support totals per section, clip, release, or reel (no PII).",
+      "type": "object",
+      "properties": {
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetType": {
+          "type": "string",
+          "enum": ["section", "clip", "release", "reel"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "gemsCount": {
+          "type": "number"
+        },
+        "usdTotal": {
+          "type": "number"
+        },
+        "supportersCount": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["targetId", "targetType", "title", "gemsCount", "usdTotal", "supportersCount", "updatedAt"]
+    },
+    "SupportEntry": {
+      "title": "SupportEntry",
+      "description": "Immutable community gem or USD tip ledger entry (no PII).",
+      "type": "object",
+      "properties": {
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetType": {
+          "type": "string",
+          "enum": ["section", "clip", "release", "reel"]
+        },
+        "targetTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["gem", "usd"]
+        },
+        "amountUsd": {
+          "type": "number"
+        },
+        "gemDelta": {
+          "type": "number"
+        },
+        "supporterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "message": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 180
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "targetId",
+        "targetType",
+        "targetTitle",
+        "kind",
+        "amountUsd",
+        "gemDelta",
+        "supporterName",
+        "message",
+        "senderUid",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -270,6 +370,14 @@
     "/users/{userId}/alerts/{alertId}": {
       "schema": { "$ref": "#/entities/ReleaseAlert" },
       "description": "Owner-only release & live date alert subscriptions"
+    },
+    "/engagement/{targetId}": {
+      "schema": { "$ref": "#/entities/EngagementTarget" },
+      "description": "Fan gem counts and USD support totals per site section or media item"
+    },
+    "/supportFeed/{entryId}": {
+      "schema": { "$ref": "#/entities/SupportEntry" },
+      "description": "Public fan support activity ledger without PII"
     }
   }
 }

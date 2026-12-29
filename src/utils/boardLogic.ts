@@ -2,6 +2,7 @@ import type {
   BoardFilterState,
   BoardTaskDoc,
   ColumnId,
+  EngagementTargetDoc,
   TaskCategory,
   TaskPriority,
 } from '../types/board';
@@ -371,4 +372,73 @@ export function filterReleasesByYear<T extends { year: string }>(
     return releases.filter((release) => Number(release.year) < 2024);
   }
   return releases.filter((release) => release.year === yearFilter);
+}
+
+export const SUPPORT_LIMITS = {
+  minUsd: 1,
+  maxUsd: 100,
+  supporterNameMax: 60,
+  messageMax: 180,
+  targetTitleMax: 120,
+} as const;
+
+export const SUPPORT_PRESET_AMOUNTS = [5, 10, 25, 50, 100] as const;
+
+export interface SupportSubmissionPayload {
+  amountUsd: number;
+  supporterName: string;
+  message: string;
+}
+
+export function validateSupportSubmission(
+  input: SupportSubmissionPayload
+): ValidationResult<SupportSubmissionPayload> {
+  const amount = Math.trunc(Number(input.amountUsd));
+  if (
+    !Number.isFinite(amount) ||
+    Number(input.amountUsd) !== amount ||
+    amount < SUPPORT_LIMITS.minUsd ||
+    amount > SUPPORT_LIMITS.maxUsd
+  ) {
+    return {
+      ok: false,
+      error: `Veuillez choisir un montant entier entre ${SUPPORT_LIMITS.minUsd} $ et ${SUPPORT_LIMITS.maxUsd} $.`,
+    };
+  }
+
+  const rawName = input.supporterName.trim();
+  const cleanName = (rawName.length > 0 ? rawName : 'Visiteur M48').slice(
+    0,
+    SUPPORT_LIMITS.supporterNameMax
+  );
+  const cleanMessage = input.message.trim();
+  if (cleanMessage.length > SUPPORT_LIMITS.messageMax) {
+    return {
+      ok: false,
+      error: `Le message doit contenir au maximum ${SUPPORT_LIMITS.messageMax} caractères.`,
+    };
+  }
+
+  return {
+    ok: true,
+    value: {
+      amountUsd: amount,
+      supporterName: cleanName,
+      message: cleanMessage,
+    },
+  };
+}
+
+export function computeSupportSummary(
+  targets: Record<string, EngagementTargetDoc>
+): { totalGems: number; totalUsd: number; totalSupporters: number } {
+  let totalGems = 0;
+  let totalUsd = 0;
+  let totalSupporters = 0;
+  for (const item of Object.values(targets)) {
+    totalGems += Math.max(0, Math.trunc(item.gemsCount || 0));
+    totalUsd += Math.max(0, Math.trunc(item.usdTotal || 0));
+    totalSupporters += Math.max(0, Math.trunc(item.supportersCount || 0));
+  }
+  return { totalGems, totalUsd, totalSupporters };
 }

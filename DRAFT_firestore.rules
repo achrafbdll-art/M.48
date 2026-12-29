@@ -128,6 +128,46 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidEngagementTarget(data) {
+      return data.keys().hasAll(['targetId', 'targetType', 'title', 'gemsCount', 'usdTotal', 'supportersCount', 'updatedAt'])
+        && data.keys().hasOnly(['targetId', 'targetType', 'title', 'gemsCount', 'usdTotal', 'supportersCount', 'updatedAt'])
+        && isValidId(data.targetId)
+        && data.targetType in ['section', 'clip', 'release', 'reel']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.gemsCount is int && data.gemsCount >= 0 && data.gemsCount <= 10000000
+        && data.usdTotal is int && data.usdTotal >= 0 && data.usdTotal <= 10000000
+        && data.supportersCount is int && data.supportersCount >= 0 && data.supportersCount <= 10000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSupportEntry(data) {
+      return data.keys().hasAll(['targetId', 'targetType', 'targetTitle', 'kind', 'amountUsd', 'gemDelta', 'supporterName', 'message', 'senderUid', 'createdAt'])
+        && data.keys().hasOnly(['targetId', 'targetType', 'targetTitle', 'kind', 'amountUsd', 'gemDelta', 'supporterName', 'message', 'senderUid', 'createdAt'])
+        && isValidId(data.targetId)
+        && data.targetType in ['section', 'clip', 'release', 'reel']
+        && data.targetTitle is string && data.targetTitle.size() >= 1 && data.targetTitle.size() <= 120
+        && data.kind in ['gem', 'usd']
+        && data.amountUsd is int && data.amountUsd >= 0 && data.amountUsd <= 100
+        && data.gemDelta is int && data.gemDelta >= 1 && data.gemDelta <= 100
+        && (
+          (data.kind == 'gem' && data.amountUsd == 0 && data.gemDelta == 1) ||
+          (data.kind == 'usd' && data.amountUsd >= 1 && data.amountUsd <= 100 && data.gemDelta == data.amountUsd)
+        )
+        && data.supporterName is string && data.supporterName.size() >= 1 && data.supporterName.size() <= 60
+        && data.message is string && data.message.size() <= 180
+        && data.senderUid is string && data.senderUid.size() <= 128
+        && data.senderUid.matches('^[a-zA-Z0-9_\\-]*$')
+        && data.createdAt is timestamp;
+    }
+
+    function existingGems() {
+      return ('gemsCount' in existing()) ? existing().gemsCount : existing().gemCount;
+    }
+
+    function existingSupporters() {
+      return ('supportersCount' in existing()) ? existing().supportersCount : existing().supportCount;
+    }
+
     // 4. Collaborative Boards
     match /boards/{boardId} {
       allow get: if isSignedIn() && isValidId(boardId) && (
@@ -306,6 +346,65 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if isOwner(userId) && isValidId(userId) && isValidId(alertId);
       }
+    }
+
+    // 6. Fan Engagement Targets (Public Read, Strict Monotonic Visitor/Fan Increments, Zero PII)
+    match /engagement/{targetId} {
+      allow get: if isValidId(targetId);
+      allow list: if existing().targetType in ['section', 'clip', 'release', 'reel'];
+
+      allow create: if isValidId(targetId)
+        && isValidEngagementTarget(incoming())
+        && incoming().targetId == targetId
+        && incoming().updatedAt == request.time
+        && incoming().supportersCount == 1
+        && (
+          // Action: First quick +1 Gemme
+          (incoming().gemsCount == 1 && incoming().usdTotal == 0) ||
+          // Action: First 1..100 $ VIP tip (1 $ = 1 Gemme VIP)
+          (incoming().usdTotal >= 1 && incoming().usdTotal <= 100 && incoming().gemsCount == incoming().usdTotal)
+        );
+
+      allow update: if isValidId(targetId)
+        && isValidEngagementTarget(incoming())
+        && incoming().targetId == existing().targetId
+        && incoming().targetType == existing().targetType
+        && incoming().updatedAt == request.time
+        && incoming().supportersCount == existingSupporters() + 1
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'gemsCount', 'usdTotal', 'supportersCount', 'updatedAt']) ||
+          'gemCount' in existing()
+        )
+        && (
+          // Action: Quick +1 Gemme increment
+          (incoming().gemsCount == existingGems() + 1 && incoming().usdTotal == existing().usdTotal) ||
+          // Action: 1..100 $ VIP tip increment (1 $ = 1 Gemme VIP)
+          (
+            incoming().usdTotal > existing().usdTotal
+            && incoming().usdTotal <= existing().usdTotal + 100
+            && incoming().gemsCount == existingGems() + (incoming().usdTotal - existing().usdTotal)
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // 7. Fan Support Activity Feed (Immutable, Atomic with EngagementTarget, Zero PII)
+    match /supportFeed/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if existing().createdAt > timestamp.date(2020, 1, 1);
+
+      allow create: if isValidId(entryId)
+        && isValidSupportEntry(incoming())
+        && incoming().createdAt == request.time
+        && (
+          (isVerifiedUser() && incoming().senderUid == request.auth.uid) ||
+          (!isSignedIn() && incoming().senderUid == '')
+        )
+        && existsAfter(/databases/$(database)/documents/engagement/$(incoming().targetId));
+
+      allow update: if false;
+      allow delete: if false;
     }
   }
 }

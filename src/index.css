@@ -50,3 +50,36 @@
   transform-origin: bottom;
   animation: m48-eq 0.72s ease-in-out infinite;
 }
+
+@keyframes gem-sparkle-float {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.45) rotate(0deg);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(calc(var(--sparkle-dx) * 0.28), calc(var(--sparkle-dy) * 0.28), 0)
+      scale(1.1) rotate(calc(var(--sparkle-rot) * 0.28));
+  }
+  70% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--sparkle-dx), var(--sparkle-dy), 0) scale(0.35)
+      rotate(var(--sparkle-rot));
+  }
+}
+
+.gem-sparkle-particle {
+  will-change: transform, opacity;
+  animation: gem-sparkle-float var(--sparkle-duration, 780ms) cubic-bezier(0.16, 1, 0.3, 1)
+    var(--sparkle-delay, 0ms) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gem-sparkle-particle {
+    animation: none;
+    opacity: 0;
+  }
+}

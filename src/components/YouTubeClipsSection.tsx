@@ -5,9 +5,20 @@ import {
   YOUTUBE_CLIPS,
   YOUTUBE_UPLOADS_PLAYLIST_ID,
 } from '../data/showcaseData';
+import type { EngagementTargetDoc, SupportTargetRef } from '../types/board';
 import { buildYouTubeEmbedUrl } from '../utils/boardLogic';
+import type { SparkleOrigin } from '../utils/gemEffects';
+import { EngagementBar } from './EngagementBar';
 
-export function YouTubeClipsSection() {
+interface YouTubeClipsSectionProps {
+  engagementMap: Record<string, EngagementTargetDoc>;
+  onQuickGem: (target: SupportTargetRef, origin: SparkleOrigin) => Promise<void> | void;
+}
+
+export function YouTubeClipsSection({
+  engagementMap,
+  onQuickGem,
+}: YouTubeClipsSectionProps) {
   const [selectedClipId, setSelectedClipId] = useState<string>(YOUTUBE_CLIPS[0].id);
   const [showUploadsFeed, setShowUploadsFeed] = useState(false);
 
@@ -18,6 +29,12 @@ export function YouTubeClipsSection() {
     ? buildYouTubeEmbedUrl(activeClip.youtubeVideoId, YOUTUBE_UPLOADS_PLAYLIST_ID)
     : buildYouTubeEmbedUrl(activeClip.youtubeVideoId);
 
+  const sectionTarget: SupportTargetRef = {
+    targetId: 'section-clips',
+    targetType: 'section',
+    title: 'Latest Clip & YouTube Channel',
+  };
+
   return (
     <section
       id="clips"
@@ -25,7 +42,7 @@ export function YouTubeClipsSection() {
       className="scroll-mt-16 border-b border-white/10 bg-[#0D0D0F]/45 py-16 lg:py-20"
     >
       <div className="max-w-7xl mx-auto px-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-8">
           <div>
             <p className="text-xs text-[#FF4B52] font-medium tracking-wide mb-1.5 drop-shadow-[0_1px_8px_rgba(10,10,11,0.95)]">
               Le baroud · @mirv48music
@@ -39,6 +56,12 @@ export function YouTubeClipsSection() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <EngagementBar
+              target={sectionTarget}
+              stats={engagementMap[sectionTarget.targetId]}
+              onQuickGem={onQuickGem}
+            />
+
             <button
               type="button"
               onClick={() => setShowUploadsFeed((prev) => !prev)}
@@ -94,15 +117,27 @@ export function YouTubeClipsSection() {
               <p className="text-xs text-[#A19E95] mt-1">{activeClip.synopsis}</p>
             </div>
 
-            <a
-              href={showUploadsFeed ? YOUTUBE_CHANNEL_URL : activeClip.youtubeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md border border-white/20 hover:bg-white/5 text-xs font-semibold text-[#F4F1EA] transition-colors whitespace-nowrap shrink-0 self-start lg:self-auto"
-            >
-              <span>Watch on YouTube</span>
-              <ExternalLink className="w-3.5 h-3.5 text-[#DC141C]" aria-hidden="true" />
-            </a>
+            <div className="flex flex-wrap items-center gap-3 self-start lg:self-auto shrink-0">
+              <EngagementBar
+                target={{
+                  targetId: activeClip.id,
+                  targetType: 'clip',
+                  title: activeClip.title,
+                }}
+                stats={engagementMap[activeClip.id]}
+                onQuickGem={onQuickGem}
+              />
+
+              <a
+                href={showUploadsFeed ? YOUTUBE_CHANNEL_URL : activeClip.youtubeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-white/20 hover:bg-white/5 text-xs font-semibold text-[#F4F1EA] transition-colors whitespace-nowrap shrink-0"
+              >
+                <span>Watch on YouTube</span>
+                <ExternalLink className="w-3.5 h-3.5 text-[#DC141C]" aria-hidden="true" />
+              </a>
+            </div>
           </div>
 
           {/* Official Clips Selector Strip */}
@@ -114,24 +149,41 @@ export function YouTubeClipsSection() {
               {YOUTUBE_CLIPS.map((clip) => {
                 const isActive = !showUploadsFeed && clip.id === activeClip.id;
                 return (
-                  <button
+                  <div
                     key={clip.id}
-                    type="button"
-                    onClick={() => {
-                      setShowUploadsFeed(false);
-                      setSelectedClipId(clip.id);
-                    }}
-                    className={`text-left px-3.5 py-2.5 rounded-md border transition-colors cursor-pointer ${
+                    className={`rounded-md border p-3 transition-colors flex flex-col justify-between gap-2.5 ${
                       isActive
                         ? 'border-[#DC141C] bg-[#DC141C]/15 text-[#F4F1EA]'
-                        : 'border-white/10 bg-[#131316] text-[#C8C3B8] hover:border-white/25 hover:text-[#F4F1EA]'
+                        : 'border-white/10 bg-[#131316] text-[#C8C3B8] hover:border-white/25'
                     }`}
                   >
-                    <p className="text-xs font-semibold truncate">{clip.title}</p>
-                    <p className="text-[11px] font-mono-tabular text-[#A19E95] mt-0.5">
-                      {clip.kicker} · {clip.duration}
-                    </p>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowUploadsFeed(false);
+                        setSelectedClipId(clip.id);
+                      }}
+                      className="text-left w-full cursor-pointer"
+                    >
+                      <p className="text-xs font-semibold text-[#F4F1EA] truncate">{clip.title}</p>
+                      <p className="text-[11px] font-mono-tabular text-[#A19E95] mt-0.5">
+                        {clip.kicker} · {clip.duration}
+                      </p>
+                    </button>
+
+                    <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
+                      <EngagementBar
+                        compact
+                        target={{
+                          targetId: clip.id,
+                          targetType: 'clip',
+                          title: clip.title,
+                        }}
+                        stats={engagementMap[clip.id]}
+                        onQuickGem={onQuickGem}
+                      />
+                    </div>
+                  </div>
                 );
               })}
             </div>

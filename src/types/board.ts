@@ -101,3 +101,35 @@ export interface InstagramReelItem {
   trackRef: string;
   durationLabel: string;
 }
+
+export type EngagementTargetType = 'section' | 'clip' | 'release' | 'reel';
+
+export interface SupportTargetRef {
+  targetId: string;
+  targetType: EngagementTargetType;
+  title: string;
+}
+
+export interface EngagementTargetDoc {
+  targetId: string;
+  targetType: EngagementTargetType;
+  title: string;
+  gemsCount: number;
+  usdTotal: number;
+  supportersCount: number;
+  updatedAt?: unknown;
+}
+
+export interface SupportEntryDoc {
+  id: string;
+  targetId: string;
+  targetType: EngagementTargetType;
+  targetTitle: string;
+  kind: 'gem' | 'usd';
+  amountUsd: number;
+  gemDelta: number;
+  supporterName: string;
+  message: string;
+  senderUid: string;
+  createdAt?: unknown;
+}
